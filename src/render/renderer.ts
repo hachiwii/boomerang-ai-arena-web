@@ -202,6 +202,8 @@ export class GameRenderer {
   private nameplateEyeStates: ('none' | 'closed' | 'open')[] = [];
   /** 联机 5v5：真人名牌右侧的延迟（毫秒）；没有为 null（本地对局、bot 席位） */
   private nameplatePingEls: (HTMLSpanElement | null)[] = [];
+  /** 名牌前的小圆点：手上有镖时实心，镖不在手上时空心 */
+  private nameplateDotEls: (HTMLSpanElement | null)[] = [];
 
   // Render Hz & frame-time telemetry
   public renderHz = 0;
@@ -625,6 +627,10 @@ export class GameRenderer {
     this.teamMode = isTeamMatchSetup(mapData, slots);
     this.seatTeams = slots.map((_, k) => seatTeam(slots, k, initialState.players[k]));
     const kings = this.teamMode && mapData.mode === 5 ? mapData.kings ?? [-1, -1] : [-1, -1];
+    // 5v5：飞镖统一用队伍颜色，自己的飞镖是白色
+    const dartCols = slots.map((slot, idx) =>
+      this.teamMode ? (slot.kind === 'human' && !slot.remote ? '#ffffff' : TEAM_COLORS[this.seatTeams[idx]]) : null,
+    );
     this.rigs = slots.map((slot, idx) => {
       const teamCol = this.teamMode ? TEAM_COLORS[this.seatTeams[idx]] : null;
       const model = teamCol && kings.includes(idx) ? withCrown(models[idx], teamCol) : models[idx];
@@ -637,7 +643,7 @@ export class GameRenderer {
         this.scene,
         hq,
         this.dartOutline,
-        teamCol ? { teamColor: teamCol } : undefined,
+        teamCol ? { teamColor: teamCol, dartColor: dartCols[idx] ?? undefined } : undefined,
       );
       rig.setSunDirection(this.sunDirVec.x, this.sunDirVec.y, this.sunDirVec.z);
       return rig;
@@ -648,6 +654,7 @@ export class GameRenderer {
       this.scene,
       slots.map((s) => s.ringAccent || s.color),
       hq,
+      dartCols,
     );
 
     // Pre-match countdown red 3D indicator arrow above the human player
@@ -805,12 +812,14 @@ export class GameRenderer {
     this.nameplateEyeEls = [];
     this.nameplateEyeStates = [];
     this.nameplatePingEls = [];
+    this.nameplateDotEls = [];
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       const el = document.createElement('div');
       el.className = `nameplate ${s.kind === 'human' && !s.remote ? 'nameplate-human' : ''}`;
-      el.innerHTML = `<span class="np-eye" data-eye="none"></span><span class="np-dot" style="background:${s.ringAccent || s.color}"></span><span class="np-txt">${s.displayName}</span>${s.kind === 'human' ? '<span class="np-ping" hidden></span>' : ''}`;
+      el.innerHTML = `<span class="np-eye" data-eye="none"></span><span class="np-dot" data-hand="1" style="--dot:${s.ringAccent || s.color}"></span><span class="np-txt">${s.displayName}</span>${s.kind === 'human' ? '<span class="np-ping" hidden></span>' : ''}`;
       this.nameplatePingEls.push(el.querySelector<HTMLSpanElement>('.np-ping'));
+      this.nameplateDotEls.push(el.querySelector<HTMLSpanElement>('.np-dot'));
       if (this.teamMode) el.style.borderColor = TEAM_COLORS[this.seatTeams[i] ?? 0];
       this.nameplateLayer.appendChild(el);
       this.nameplates.push(el);
@@ -2200,6 +2209,13 @@ export class GameRenderer {
           cinePose?.winnerFaceYaw,
           !currP.alive && !this.playbackPaused ? this.makeDeathEffectCallbacks(k, this.elapsedSec) : undefined,
         );
+
+        // Nameplate dot: solid while the dart is in hand, hollow while it is thrown / on the ground / being recalled
+        const dotEl = this.nameplateDotEls[k];
+        if (dotEl) {
+          const hand = this.currState.darts[k]?.st === DState.HAND ? '1' : '0';
+          if (dotEl.dataset.hand !== hand) dotEl.dataset.hand = hand;
+        }
 
         // Update floating nameplate (hide if behind close-up camera or fading cleanly during winner portrait)
         const np = this.nameplates[k];

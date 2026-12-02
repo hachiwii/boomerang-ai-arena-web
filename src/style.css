@@ -81,6 +81,15 @@ html, body, #app {
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--dot, #fff);
+  background: var(--dot, #fff);
+  transition: background-color 0.08s linear;
+}
+
+/* 镖不在手上（飞出去 / 落地 / 召回中）：空心 */
+.np-dot[data-hand='0'] {
+  background: transparent;
 }
 
 /* Grass stealth AI vision eye indicator (above enemy nameplate, LoL Twitch style) */

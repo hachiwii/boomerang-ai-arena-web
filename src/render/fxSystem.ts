@@ -514,7 +514,7 @@ export class FXSystem {
   private readonly _yellow = new THREE.Color('#ffe066');
   private readonly _tmpCol = new THREE.Color();
 
-  constructor(scene: THREE.Scene, slotColors: string[], highQuality = true) {
+  constructor(scene: THREE.Scene, slotColors: string[], highQuality = true, dartColors?: (string | null)[]) {
     this.scene = scene;
     this.slotColors = slotColors.map((c) => new THREE.Color(c));
     this.highQuality = highQuality;
@@ -589,8 +589,9 @@ export class FXSystem {
       }),
     );
 
-    for (const c of slotColors) {
-      this.dartTrails.push(new TrailRibbon(scene, c, 16, highQuality));
+    for (const [k, c] of slotColors.entries()) {
+      // 5v5: the dart trail follows the dart's colour (team colour, the local player's own white)
+      this.dartTrails.push(new TrailRibbon(scene, dartColors?.[k] ?? c, 16, highQuality));
       this.dashTrails.push(new TrailRibbon(scene, '#ffffff', 11, highQuality));
     }
 

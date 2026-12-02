@@ -43,6 +43,8 @@ export interface RigDeathEffectCallbacks {
 export interface CharacterRigTeamOptions {
   /** Team colour: an extra outline shell around body / head / hair and a glowing foot disc with a facing pointer. */
   teamColor: string;
+  /** 5v5: dart colour (the team colour; the local player's own dart is white). Default: the character's colour. */
+  dartColor?: string;
 }
 
 // chars_voxel.py: TEAM_W outline shell outside the dark ink outline, only on these parts
@@ -246,6 +248,7 @@ export class CharacterRig {
   public readonly seat: number;
   public readonly model: VoxelModelData;
   public readonly color: string;
+  private dartColor: string;
   public readonly ringColor: string;
   public readonly root = new THREE.Group();
   public readonly rigRoot = new THREE.Group();
@@ -335,6 +338,7 @@ export class CharacterRig {
     this.seat = seat;
     this.model = model;
     this.color = model.color;
+    this.dartColor = team?.dartColor ?? model.color;
     this.ringColor = ringColor;
     this.teamColor = team?.teamColor ?? null;
     this.cdRingScale = team ? 1.16 : 1;
@@ -420,7 +424,7 @@ export class CharacterRig {
     }
 
     // Held boomerang attached to armA
-    this.heldDart = buildVoxelDartMesh(this.color, 0.74);
+    this.heldDart = buildVoxelDartMesh(this.dartColor, 0.74);
     const armA = this.parts.get('armA');
     if (armA) {
       armA.add(this.heldDart);
@@ -431,7 +435,7 @@ export class CharacterRig {
     }
 
     // World-space flying / ground boomerang + HQ spinning motion-blur disc
-    this.flyingDart = buildVoxelDartMesh(this.color, 1.42, this.dartOutline);
+    this.flyingDart = buildVoxelDartMesh(this.dartColor, 1.42, this.dartOutline);
     this.flyingDart.visible = false;
     const dartFirstMesh = this.flyingDart.children[0] as THREE.Mesh | undefined;
     if (dartFirstMesh && dartFirstMesh.material instanceof THREE.MeshLambertMaterial) {
@@ -440,7 +444,7 @@ export class CharacterRig {
     parentScene.add(this.flyingDart);
 
     this.dartBlurDisc = buildDartBlurDiscMesh(
-      this.color,
+      this.dartColor,
       this.dartOutline ? 0.55 : 0.56,
       this.dartOutline ? 0.5 : 1.0,
     );
@@ -527,7 +531,7 @@ export class CharacterRig {
     const prevDart = this.flyingDart;
     const prevDisc = this.dartBlurDisc;
 
-    const nextDart = buildVoxelDartMesh(this.color, 1.42, enabled);
+    const nextDart = buildVoxelDartMesh(this.dartColor, 1.42, enabled);
     nextDart.visible = prevDart.visible;
     nextDart.position.copy(prevDart.position);
     nextDart.rotation.copy(prevDart.rotation);
@@ -539,7 +543,7 @@ export class CharacterRig {
       nextMat.emissiveIntensity = this.flyingDartMat.emissiveIntensity;
     }
 
-    const nextDisc = buildDartBlurDiscMesh(this.color, enabled ? 0.55 : 0.56, enabled ? 0.5 : 1.0);
+    const nextDisc = buildDartBlurDiscMesh(this.dartColor, enabled ? 0.55 : 0.56, enabled ? 0.5 : 1.0);
     nextDisc.visible = prevDisc.visible;
     nextDisc.position.copy(prevDisc.position);
     nextDisc.rotation.copy(prevDisc.rotation);
